@@ -3,7 +3,7 @@
   "settings": {
     "enabled": true,
     "startAfterMessages": 2,
-    "everyNthAnswer": 4,
+    "everyNthAnswer": 1,
     "maxPerSession": 5,
     "minAnswerChars": 200,
     "formats": ["card", "banner", "compact"],
