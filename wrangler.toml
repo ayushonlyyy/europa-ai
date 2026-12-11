@@ -1,4 +1,4 @@
-name = "europa-ai"
+name = "ai"
 main = "src/index.js"
 compatibility_date = "2025-01-01"
 
@@ -8,6 +8,6 @@ binding = "ASSETS"
 
 [[kv_namespaces]]
 binding = "EUROPA_KV"
-id = "f5be6257a20744998333906ca884f929"
+id = "2c7d245472944c62b737491faf55d514"
 
-# Secrets: GROQ_API_KEYS, TAVILY_API_KEYS (comma-separated), ADMIN_TOKEN (for /api/ad-stats)
+# Secrets: GROQ_API_KEYS, TAVILY_API_KEYS (comma-separated), ADMIN_TOKEN
