@@ -1842,7 +1842,7 @@ setTimeout(() => { const b = window.EUROPA_BUSY || []; if (b.includes(S.model)) 
 <script>
 /* Europa AI sponsored cards: client-side only, no tracking, textContent rendering. */
 const EuropaAds = (() => {
-  let cfg = null, loading = null, answers = 0, shown = 0, lastWasAd = false, fmtI = 0;
+  let cfg = null, loading = null, shown = 0, fmtI = 0; const lastAd = {};
   const hidden = new Set(JSON.parse(localStorage.getItem('ea_hidden_ads') || '[]'));
   const okUrl = (u) => typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u);
   const okImg = (u) => typeof u === 'string' && /^\/ads\/[\w.-]+\.(png|jpe?g|webp|svg)$/i.test(u);
@@ -1892,14 +1892,16 @@ const EuropaAds = (() => {
     return box;
   }
   async function after(chat, answer) {
-    answers++;
-    await load(); if (!cfg || !cfg.s.enabled) return;
+    await load(); if (!cfg || cfg.s.enabled === false) return;
     const s = cfg.s, userMsgs = chat.messages.filter((m) => m.role === 'user');
-    if (userMsgs.length < (s.startAfterMessages || 10) || answer.length < (s.minAnswerChars || 200)) return;
-    if (shown >= (s.maxPerSession || 5) || answers % (s.everyNthAnswer || 3) !== 0 || window.__eaLastAd === answers - 1) return;
+    const nAns = chat.messages.filter((m) => m.role === 'assistant').length;
+    const start = Math.max(1, s.startAfterMessages || 10), nth = Math.max(1, s.everyNthAnswer || 3);
+    if (userMsgs.length < start || answer.length < (s.minAnswerChars || 200)) return;
+    if ((nAns - start) % nth !== 0 || shown >= (s.maxPerSession || 5)) return;
+    if (nth > 1 && lastAd[chat.id] === nAns - 1) return; // never two in a row
     const ad = pick(userMsgs[userMsgs.length - 1].content || '', answer, chat.mode || (typeof S !== 'undefined' ? S.mode : 'normal'));
     if (!ad) return;
-    const node = render(ad); el_thread().append(node); shown++; window.__eaLastAd = answers; ping(ad.id, 'view');
+    el_thread().append(render(ad)); shown++; lastAd[chat.id] = nAns; ping(ad.id, 'view');
   }
   const el_thread = () => (window.el && el.thread) || document.querySelector('#thread') || document.body;
   return { after };
