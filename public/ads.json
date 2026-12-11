@@ -2,7 +2,7 @@
   "version": 1,
   "settings": {
     "enabled": true,
-    "startAfterMessages": 10,
+    "startAfterMessages": 2,
     "everyNthAnswer": 4,
     "maxPerSession": 5,
     "minAnswerChars": 200,
