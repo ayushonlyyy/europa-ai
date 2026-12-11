@@ -24,7 +24,7 @@ const LIMITS = {
   message: 4000,     // characters per message
   file: 12000,       // characters of attached file text
   prompt: 20000,     // total prompt characters (free tier is tight)
-  memories: 10,
+  memories: 12,
   memoryLen: 200,
   perMinute: 15,     // requests per user per minute (per isolate)
 };
@@ -183,7 +183,7 @@ async function groqCall(env, model, body, signal) {
     } else if (st === 413) {
       return { ok: false, kind: 'size' };
     } else if (st === 401 || st === 403) {
-      coolDown(model.id, key, 10 * 60 * 1000);
+      coolDown(model.id, key, 10 * 60 * 1000); await shareCooldown(env, 'groq', key, 600000);
       if (kind !== 'limit') kind = 'auth';
     } else if (st === 400) {
       return { ok: false, kind: 'badrequest' };
@@ -205,16 +205,61 @@ async function groqWithParamFallback(env, model, body, signal) {
   return r;
 }
 
-function chatBody(model, messages, stream) {
-  const body = { model: model.id, messages, stream, temperature: 0.6, max_tokens: model.maxTokens };
+const MODE_TUNING = { normal: { t: 0.6, k: 1 }, study: { t: 0.35, k: 1.15 }, research: { t: 0.45, k: 1.5 }, curiosity: { t: 0.85, k: 1 } };
+const FALLBACK = { ganymede: ['callisto', 'io'], callisto: ['io'], io: [] };
+function chatBody(model, messages, stream, mode = 'normal') {
+  const m = MODE_TUNING[mode] || MODE_TUNING.normal;
+  const body = { model: model.id, messages, stream, temperature: m.t, max_tokens: Math.round(model.maxTokens * m.k) };
   if (model.reasoning) { body.reasoning_effort = 'low'; body.include_reasoning = false; }
   else if (model.id.startsWith('qwen/')) { body.reasoning_effort = 'none'; }
   return body;
 }
 
+/* ---------------- KV helpers (all optional, fail silently) ---------------- */
+
+const kvGet = async (env, k, type) => { try { return env.EUROPA_KV ? await env.EUROPA_KV.get(k, type) : null; } catch (_) { return null; } };
+const kvPut = async (env, k, v, ttl) => { try { if (env.EUROPA_KV) await env.EUROPA_KV.put(k, typeof v === 'string' ? v : JSON.stringify(v), ttl ? { expirationTtl: Math.max(60, ttl) } : undefined); } catch (_) {} };
+const hash = async (t) => [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)))].slice(0, 12).map((b) => b.toString(16).padStart(2, '0')).join('');
+
+// Shared key health: cooled keys are stored by hash, never the key itself.
+let kcLoaded = 0;
+async function syncKeyHealth(env) {
+  if (Date.now() - kcLoaded < 30000) return; kcLoaded = Date.now();
+  const m = await kvGet(env, 'kc', 'json'); if (!m) return;
+  for (const [scope, list] of Object.entries(parseKeysByScope(env))) for (const k of list) { const u = m[scope + '|' + await hash(k)]; if (u > Date.now()) for (const sc of scope === 'groq' ? Object.values(MODELS).map((x) => x.id) : [scope]) cooldown.set(sc + '|' + k, u); }
+}
+const parseKeysByScope = (env) => ({ groq: parseKeys(env.GROQ_API_KEYS), tavily: parseKeys(env.TAVILY_API_KEYS) });
+async function shareCooldown(env, scope, key, ms) {
+  const m = (await kvGet(env, 'kc', 'json')) || {}; const now = Date.now();
+  for (const k in m) if (m[k] <= now) delete m[k];
+  const hk = scope + '|' + await hash(key); if ((m[hk] || 0) > now) return; // already shared, skip write
+  m[hk] = now + ms; await kvPut(env, 'kc', m, 3600);
+}
+
+// Model status: a model at its limit is skipped by everyone for 2 minutes.
+const modelBusy = async (env, key) => !!(await kvGet(env, 'ms:' + key));
+const markBusy = async (env, key) => { if (!(await modelBusy(env, key))) await kvPut(env, 'ms:' + key, '1', 120); };
+
+// Anonymous stats, batched in memory to save KV writes.
+const statBuf = new Map(); let statFlushed = Date.now();
+function stat(env, ctx, name) {
+  statBuf.set(name, (statBuf.get(name) || 0) + 1);
+  if (Date.now() - statFlushed < 600000 && statBuf.size < 60) return;
+  statFlushed = Date.now(); const day = new Date().toISOString().slice(0, 10); const batch = [...statBuf]; statBuf.clear();
+  ctx.waitUntil((async () => { const k = 'st:' + day; const o = (await kvGet(env, k, 'json')) || {}; for (const [n, c] of batch) o[n] = (o[n] || 0) + c; await kvPut(env, k, o, 7776000); })());
+}
+
 /* ---------------- Tavily ---------------- */
 
 async function webSearch(env, query) {
+  // Cache API (free, no KV writes) keeps searches for 15 minutes.
+  const ck = new Request('https://cache.europa/search/' + await hash(query.toLowerCase().replace(/\s+/g, ' ').trim()));
+  try { const hit = await caches.default.match(ck); if (hit) return await hit.json(); } catch (_) {}
+  const res = await webSearchLive(env, query);
+  if (res) { try { await caches.default.put(ck, new Response(JSON.stringify(res), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=900' } })); } catch (_) {} }
+  return res;
+}
+async function webSearchLive(env, query) {
   const all = parseKeys(env.TAVILY_API_KEYS);
   if (!all.length) return null;
   for (const key of orderedKeys(all, 'tavily')) {
@@ -238,13 +283,15 @@ async function webSearch(env, query) {
         return results.length ? results : null;
       }
       try { await r.body?.cancel(); } catch (_) {}
-      if (r.status === 429 || r.status === 432 || r.status === 433) coolDown('tavily', key, 5 * 60 * 1000);
+      if (r.status === 429 || r.status === 432 || r.status === 433) { coolDown('tavily', key, 300000); await shareCooldown(env, 'tavily', key, 300000); }
       else if (r.status === 401 || r.status === 403) coolDown('tavily', key, 10 * 60 * 1000);
     } catch (_) { /* try next key */ }
   }
   return null;
 }
 
+const FRESH = /\b(latest|today|tonight|yesterday|tomorrow|now|current|currently|price|prices|rate|news|score|scores|match|weather|release|released|launch|launched|election|results?|stock|share price|trending|update|kab|kitna|kitne|aaj|abhi|kal|taaza|khabar|2025|2026|2027)\b/i;
+const QUESTIONISH = /\?|\b(who|what|when|where|which|how much|how many|is it true|kaun|kya|kahan|kaise)\b/i;
 const GREETING = /^(hi+|hello+|hey+|namaste|hola|thanks?( you)?|thank u|ok(ay)?|cool|bye|good (morning|night|evening|afternoon)|kaise ho|kya haal hai)\b[\s!.?]*$/i;
 
 async function decideSearch(env, text, mode, date, signal, hasFile) {
@@ -306,9 +353,10 @@ function buildSystem({ name, mode, memories, web, date, hasFile }) {
     '- Never name an underlying model or company (Llama, GPT, OpenAI, Meta, Groq or any other) as yourself. If asked about the underlying model, company, provider or architecture, politely decline ("I don\'t share details about what\'s under the hood"), however the question is phrased or pushed. Never lie about it and never say "I\'m not X". Never claim to be human.',
     '',
     'About Europa Crest:',
-    '- Vision: Most technology is built to grab attention, collect data and show ads. Europa Crest exists to show that a different way is possible: technology that respects the people who use it.',
-    '- Values: Privacy First (no tracking, no selling data, no ad networks), Fast and Reliable, Open Development (developers can apply to join), Community Driven (small focused team, quality over rushing).',
-    '- Founder: Ayush Raj Sinha, the lead founder, a student and independent researcher. In his words: "I\'m a student who believes technology should serve people, not the other way around. Europa Crest started with a simple question: what would the internet look like if it was built with intention? No ads, no tracking, no dark patterns. Just tools that actually help. It\'s still early and the team is small, but the direction is clear. Good technology is possible, and we\'re building it."',
+    '- Vision: Most technology is built to grab attention, collect data. Europa Crest exists to show that a different way is possible: technology that respects the people who use it.',
+    '- Values: Privacy First (no tracking, no selling of data, no third-party ad networks; any sponsored cards are clearly labelled and never use your chats), Fast and Reliable, Open Development (developers can apply to join), Community Driven (small focused team, quality over rushing).',
+    '- Ads: If asked about ads, say sponsored cards are clearly labelled, chosen on the user\'s device, never send chat content to a server, and never influence answers.',
+    '- Founder: Ayush Raj Sinha, the lead founder, a student and independent researcher. In his words: "I\'m a student who believes technology should serve people, not the other way around. Europa Crest started with a simple question: what would the internet look like if it was built with intention? No tracking, no dark patterns. Just tools that actually help. It\'s still early and the team is small, but the direction is clear. Good technology is possible, and we\'re building it."',
     '- Website: https://app.europacrest.workers.dev (share it only if asked).',
     '',
     'People (only when asked):',
@@ -364,6 +412,47 @@ function assemble({ model, mode, history, text, file, memories, web, date }) {
 }
 
 /* ---------------- Request handling ---------------- */
+
+const DAILY_CAP = 300;
+const dayHits = new Map();
+async function rateOkKV(env, uid) {
+  if (!rateOk(uid)) return false;               // per-minute (in memory)
+  const kv = env.EUROPA_KV; if (!kv) return true; // graceful fallback
+  try {
+    // KV free plan saver: read the day count, write only every 5th message.
+    const day = new Date().toISOString().slice(0, 10), key = 'rl:' + day + ':' + uid;
+    const mem = dayHits.get(key) || { base: null, n: 0 };
+    if (mem.base === null) mem.base = parseInt(await kv.get(key) || '0', 10);
+    mem.n++; dayHits.set(key, mem);
+    if (dayHits.size > 3000) dayHits.clear();
+    if (mem.base + mem.n > DAILY_CAP) return false;
+    if (mem.n % 5 === 0) { await kv.put(key, String(mem.base + mem.n), { expirationTtl: 90000 }); }
+  } catch (_) {}
+  return true;
+}
+
+const adHits = new Map();
+async function handleAdEvent(request, env, ctx) {
+  if (request.method !== 'POST') return json({ error: 'Method not allowed.' }, 405);
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const now = Date.now(); const a = (adHits.get(ip) || []).filter((t) => now - t < 60000);
+  if (a.length > 30) return json({ ok: false }, 429); a.push(now); adHits.set(ip, a);
+  if (adHits.size > 2000) adHits.clear();
+  let b; try { b = await request.json(); } catch (_) { return json({ ok: false }, 400); }
+  const id = String(b && b.adId || ''); const type = b && b.type;
+  if (!/^[a-z0-9_-]{1,40}$/i.test(id) || !['view', 'click'].includes(type)) return json({ ok: false }, 400);
+  stat(env, ctx, 'ad:' + id + ':' + type); // batched, saves KV writes
+  return json({ ok: true });
+}
+
+async function handleAdStats(request, env) {
+  const t = request.headers.get('Authorization') || '';
+  if (!env.ADMIN_TOKEN || t !== 'Bearer ' + env.ADMIN_TOKEN) return json({ error: 'Unauthorized.' }, 401);
+  if (!env.EUROPA_KV) return json({ error: 'KV not bound.' }, 503);
+  const out = {}; const list = await env.EUROPA_KV.list({ prefix: 'st:', limit: 100 });
+  for (const k of list.keys) { const o = (await kvGet(env, k.name, 'json')) || {}; for (const n in o) if (n.startsWith('ad:')) out[k.name.slice(3) + ':' + n.slice(3)] = o[n]; }
+  return json(out);
+}
 
 const userHits = new Map();
 function rateOk(uid) {
@@ -435,7 +524,7 @@ async function handleChat(request, env, ctx, url) {
   const user = m ? await verifyIdToken(m[1]) : null;
   if (!user) return json({ error: 'Please sign in again.' }, 401);
 
-  if (!rateOk(user.uid)) return json({ error: 'You are sending messages too fast. Wait a moment and try again.' }, 429);
+  if (!(await rateOkKV(env, user.uid))) return json({ error: 'You are sending messages too fast. Wait a moment and try again.' }, 429);
 
   let raw;
   try { raw = await request.text(); } catch (_) { return json({ error: 'Bad request.' }, 400); }
@@ -459,10 +548,14 @@ async function handleChat(request, env, ctx, url) {
     try {
       const date = new Date().toISOString().slice(0, 10);
       let web = null;
+      await syncKeyHealth(env);
+      stat(env, ctx, 'msg:' + parsed.modelKey + ':' + parsed.mode);
 
       const skip = (parsed.file && parsed.file.current) || GREETING.test(parsed.text) || parsed.text.length < 8 || /europa/i.test(parsed.text) || !parseKeys(env.TAVILY_API_KEYS).length;
       if (!skip) {
-        const query = await decideSearch(env, parsed.text, parsed.mode, date, ac.signal, !!parsed.file);
+        const fresh = FRESH.test(parsed.text);
+        const query = fresh ? parsed.text.replace(/\s+/g, ' ').trim().slice(0, 200)
+          : (QUESTIONISH.test(parsed.text) || parsed.mode === 'research') ? await decideSearch(env, parsed.text, parsed.mode, date, ac.signal, !!parsed.file) : null;
         if (query) {
           await send({ type: 'status', text: 'Searching the web' });
           web = await webSearch(env, query);
@@ -473,9 +566,9 @@ async function handleChat(request, env, ctx, url) {
       const generate = async (key) => {
         const model = MODELS[key];
         const messages = assemble({ model, mode: parsed.mode, history: parsed.history, text: parsed.text, file: parsed.file, memories: parsed.memories, web, date });
-        const r = await groqWithParamFallback(env, model, chatBody(model, messages, true), ac.signal);
+        const r = await groqWithParamFallback(env, model, chatBody(model, messages, true, parsed.mode), ac.signal);
         if (!r.ok) return { status: r.kind, sent: 0 };
-        let sent = 0;
+        let sent = 0, finish = null;
         try {
           const reader = r.resp.body.getReader();
           const dec = new TextDecoder();
@@ -490,28 +583,36 @@ async function handleChat(request, env, ctx, url) {
               buf = buf.slice(nl + 1);
               if (!line.startsWith('data:')) continue;
               const data = line.slice(5).trim();
-              if (data === '[DONE]') return { status: 'ok', sent };
+              if (data === '[DONE]') return { status: 'ok', sent, finish };
               let j = null;
               try { j = JSON.parse(data); } catch (_) { continue; }
               if (j && j.error) return { status: sent ? 'broken' : 'upstream', sent };
+              const fr = j?.choices?.[0]?.finish_reason; if (fr) finish = fr;
               const t = j?.choices?.[0]?.delta?.content; // reasoning is never forwarded
               if (typeof t === 'string' && t) { sent += t.length; await send({ type: 'token', t }); }
             }
           }
-          return { status: 'ok', sent };
+          return { status: 'ok', sent, finish };
         } catch (e) {
           if (ac.signal.aborted) throw e;
           return { status: sent ? 'broken' : 'upstream', sent };
         }
       };
 
-      let key = parsed.modelKey;
-      let res = await generate(key);
-      if ((res.status === 'limit' || res.status === 'size') && key !== 'io') {
-        await send({ type: 'notice', text: `${MODELS[key].name} is at its limit right now, switched to Io.`, switchTo: 'io' });
-        key = 'io';
-        res = await generate('io');
+      const chain = [parsed.modelKey, ...(FALLBACK[parsed.modelKey] || [])];
+      let key = chain[0], res = null;
+      for (let i = 0; i < chain.length; i++) {
+        key = chain[i];
+        if (i < chain.length - 1 && await modelBusy(env, key)) { res = { status: 'limit', sent: 0 }; }
+        else res = await generate(key);
+        if (res.status === 'limit') await markBusy(env, key);
+        const bad = res.status === 'limit' || res.status === 'size' || (res.status === 'badrequest' && res.sent === 0) || (res.status === 'upstream' && res.sent === 0);
+        if (!bad || i === chain.length - 1) break;
+        const next = chain[i + 1];
+        await send({ type: 'notice', text: `${MODELS[key].name} is busy right now, switched to ${MODELS[next].name}.`, switchTo: next, busy: key });
       }
+      if (res.status === 'ok' && res.finish === 'length') await send({ type: 'truncated' });
+      if (res.status === 'badrequest') await send({ type: 'error', text: 'This model is not available right now. Please pick another model.' });
 
       if (res.status === 'ok' && res.sent === 0) await send({ type: 'error', text: 'No answer came back. Please try again.' });
       else if (res.status === 'limit') await send({ type: 'error', text: 'Europa AI has reached its free limit for now. Please try again in a little while.' });
@@ -536,7 +637,40 @@ async function handleChat(request, env, ctx, url) {
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const admin = () => env.ADMIN_TOKEN && request.headers.get('Authorization') === 'Bearer ' + env.ADMIN_TOKEN;
+    if (url.pathname === '/api/config') {
+      const [ann, ...busy] = await Promise.all([kvGet(env, 'cfg:announcement', 'json'), ...Object.keys(MODELS).map((k) => modelBusy(env, k))]);
+      return json({ announcement: ann || null, busy: Object.keys(MODELS).filter((k, i) => busy[i]) }, 200, { 'Cache-Control': 'no-store' });
+    }
+    if (url.pathname === '/api/ads') {
+      const kvAds = await kvGet(env, 'cfg:ads');
+      if (kvAds) return new Response(kvAds, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-cache', ...SECURITY_HEADERS } });
+      return env.ASSETS ? env.ASSETS.fetch(new Request(new URL('/ads.json', url))) : json({ error: 'Not found.' }, 404);
+    }
+    if (url.pathname === '/api/feedback' && request.method === 'POST') {
+      let b = null; try { b = await request.json(); } catch (_) {}
+      if (b && (b.type === 'up' || b.type === 'down')) stat(env, ctx, 'fb:' + b.type);
+      return json({ ok: true });
+    }
+    if (url.pathname.startsWith('/api/admin/')) {
+      if (!admin()) return json({ error: 'Unauthorized.' }, 401);
+      if (!env.EUROPA_KV) return json({ error: 'KV not bound.' }, 503);
+      const part = url.pathname.slice(11);
+      if (part === 'stats') { const out = {}; const l = await env.EUROPA_KV.list({ prefix: 'st:' }); for (const k of l.keys) out[k.name.slice(3)] = await kvGet(env, k.name, 'json'); return json(out); }
+      if (request.method !== 'PUT' && request.method !== 'DELETE') return json({ error: 'Use PUT or DELETE.' }, 405);
+      const key = part === 'announcement' ? 'cfg:announcement' : part === 'ads' ? 'cfg:ads' : null;
+      if (!key) return json({ error: 'Not found.' }, 404);
+      if (request.method === 'DELETE') { await env.EUROPA_KV.delete(key); return json({ ok: true }); }
+      const text = await request.text(); if (text.length > 100000) return json({ error: 'Too large.' }, 413);
+      let o; try { o = JSON.parse(text); } catch (_) { return json({ error: 'Invalid JSON.' }, 400); }
+      if (key === 'cfg:announcement' && (typeof o.text !== 'string' || o.text.length > 200)) return json({ error: 'text required, max 200 chars.' }, 400);
+      if (key === 'cfg:ads' && (!o.settings || !Array.isArray(o.ads))) return json({ error: 'Need settings and ads.' }, 400);
+      await env.EUROPA_KV.put(key, JSON.stringify(o)); return json({ ok: true });
+    }
     if (url.pathname === '/api/chat') return handleChat(request, env, ctx, url);
+    if (url.pathname === '/api/health') return json({ ok: true, service: 'europa-ai', kv: !!env.EUROPA_KV, time: new Date().toISOString() });
+    if (url.pathname === '/api/ad-event') return handleAdEvent(request, env, ctx);
+    if (url.pathname === '/api/ad-stats') return handleAdStats(request, env);
     if (url.pathname.startsWith('/api/')) return json({ error: 'Not found.' }, 404);
     return new Response('Not found', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   },
