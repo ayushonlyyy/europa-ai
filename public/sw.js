@@ -1,6 +1,6 @@
 // Europa AI service worker: caches only the app shell. Never caches /api/.
-const CACHE = 'europa-shell-v1';
-const SHELL = ['/', '/index.html', '/logo-icon.png', '/logo.png', '/favicon.png', '/manifest.webmanifest'];
+const CACHE = 'europa-shell-v4';
+const SHELL = ['/', '/index.html', '/logo-icon.png', '/logo-sm.webp', '/logo-sm.png', '/logo.png', '/favicon.png', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
