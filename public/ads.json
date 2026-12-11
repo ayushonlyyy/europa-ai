@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "settings": {
+    "enabled": true,
+    "startAfterMessages": 10,
+    "everyNthAnswer": 4,
+    "maxPerSession": 5,
+    "minAnswerChars": 200,
+    "formats": ["card", "banner", "compact"],
+    "blockedTopics": ["health", "medical", "mental health", "self-harm", "suicide", "legal", "loans", "politics", "religion", "kids"]
+  },
+  "ads": [
+    {
+      "id": "ad_001", "active": true, "weight": 2,
+      "startDate": "2026-12-15", "endDate": "2027-01-31",
+      "advertiser": { "name": "Example Study App", "logo": "/ads/sample-logo.svg", "url": "https://example.com" },
+      "headline": "Crack exams faster with smart revision",
+      "description": "Daily practice sets, instant doubt solving and progress tracking for Class 9-12 students.",
+      "cta": { "label": "Try free", "url": "https://example.com/?ref=europa-ai" },
+      "image": "/ads/sample-1.svg",
+      "keywords": ["exam", "study", "class 12", "neet", "jee", "homework"],
+      "languages": ["en", "hi"], "modes": ["study", "normal"]
+    },
+    {
+      "id": "ad_002", "active": true, "weight": 1,
+      "advertiser": { "name": "Example Code Academy", "logo": "/ads/sample-logo.svg", "url": "https://example.org" },
+      "headline": "Learn to build real web apps",
+      "description": "Short project-based lessons in HTML, CSS and JavaScript. Learn at your own pace.",
+      "cta": { "label": "Start learning", "url": "https://example.org/?ref=europa-ai" },
+      "image": "/ads/sample-2.svg",
+      "keywords": ["code", "javascript", "html", "css", "python", "website"],
+      "languages": ["en", "hi"]
+    }
+  ]
+}

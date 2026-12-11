@@ -4,11 +4,15 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Europa AI</title>
-<meta name="description" content="Europa AI, an AI assistant by Europa Crest. No ads, no tracking.">
+<meta name="description" content="Europa AI, a fast and private AI assistant by Europa Crest. Your chats stay on your device.">
 <meta name="theme-color" content="#212121">
 <link rel="icon" type="image/png" href="/favicon.png">
 <script>
-  try { var t = localStorage.getItem('europa_theme'); if (t === 'light' || t === 'dark') document.documentElement.setAttribute('data-theme', t); } catch (e) {}
+  try { var r = document.documentElement, p = localStorage.getItem('europa_theme'), a = localStorage.getItem('europa_accent');
+    try { p = JSON.parse(p); } catch (e) {} try { a = JSON.parse(a); } catch (e) {}
+    if (['amoled','dark','light'].indexOf(p) < 0) p = matchMedia('(prefers-color-scheme: dark)').matches ? 'amoled' : 'light';
+    r.setAttribute('data-theme', p); r.setAttribute('data-accent', /^(ice|violet|mint|amber|rose)$/.test(a) ? a : 'ice');
+    var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = p === 'light' ? '#ffffff' : p === 'dark' ? '#1b1c1f' : '#000000'; } catch (e) {}
 </script>
 <style>
 :root, html[data-theme="dark"] {
@@ -263,6 +267,143 @@ mark.hit.cur { background: rgba(255,170,30,.7); }
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
 </style>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/logo-icon.png">
+<meta property="og:title" content="Europa AI">
+<meta property="og:description" content="A fast and private AI assistant by Europa Crest.">
+<meta property="og:image" content="/logo.png">
+<style>
+/* ===== Europa design system v2: tokens ===== */
+:root { --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px;
+  --r-sm: 8px; --r-md: 12px; --r-lg: 16px; --r-xl: 24px; --r-full: 999px;
+  --ease: cubic-bezier(.2,.9,.25,1.08); --ease-out: cubic-bezier(.2,.8,.2,1); --t-fast: 150ms; --t-mid: 220ms; --t-slow: 300ms; }
+html[data-theme="amoled"] { color-scheme: dark;
+  --bg: #000000; --side: #050505; --raised: #0a0a0a; --raised-2: #111111; --line: #1c1c1c;
+  --text: #f2f2f2; --dim: #9a9aa2; --faint: #6c6c75; --user: #111111; --code: #0a0a0a; --code-head: #111111;
+  --danger: #ff8f85; --danger-soft: rgba(255,143,133,.1); --shadow: 0 10px 30px rgba(0,0,0,.8); --scrim: rgba(0,0,0,.7); }
+html[data-theme="dark"] { --bg: #1b1c1f; --side: #151618; --raised: #24252a; --raised-2: #2d2e34; --line: #33343a; --user: #2a2b30; }
+html[data-accent="ice"]    { --accent: #7cc7e8; --accent-soft: rgba(124,199,232,.14); --glow: rgba(124,199,232,.32); }
+html[data-accent="violet"] { --accent: #a99cf5; --accent-soft: rgba(169,156,245,.14); --glow: rgba(169,156,245,.32); }
+html[data-accent="mint"]   { --accent: #6fd6b1; --accent-soft: rgba(111,214,177,.14); --glow: rgba(111,214,177,.3); }
+html[data-accent="amber"]  { --accent: #f2b766; --accent-soft: rgba(242,183,102,.14); --glow: rgba(242,183,102,.3); }
+html[data-accent="rose"]   { --accent: #f19ab3; --accent-soft: rgba(241,154,179,.14); --glow: rgba(241,154,179,.3); }
+html[data-theme="light"][data-accent="ice"] { --accent: #16719a; }
+html[data-theme="light"][data-accent="violet"] { --accent: #5b4bc4; }
+html[data-theme="light"][data-accent="mint"] { --accent: #12795a; }
+html[data-theme="light"][data-accent="amber"] { --accent: #9a5a06; }
+html[data-theme="light"][data-accent="rose"] { --accent: #b0355b; }
+body { font-family: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+button:active { transform: scale(.96); transition: transform 90ms var(--ease-out); }
+
+/* ===== Europa Orb ===== */
+.planet { position: relative; }
+.loading .planet { animation: orbIn .6s var(--ease) both, breathe 6s ease-in-out .6s infinite; }
+@keyframes orbIn { from { opacity: 0; transform: scale(.82); } to { opacity: 1; transform: scale(1); } }
+.loading.out { animation: fadeOut .3s var(--ease-out) forwards; }
+@keyframes fadeOut { to { opacity: 0; transform: scale(1.03); } }
+.orb-think { position: relative; display: inline-block; width: 28px; height: 28px; margin: 6px 0; }
+.orb-think::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff 0, var(--accent) 45%, transparent 75%); animation: orbPulse 1.4s ease-in-out infinite; }
+.orb-think::after { content: ""; position: absolute; inset: 0; border-radius: 50%; border: 2px solid transparent; border-top-color: var(--accent); animation: spin 1s linear infinite; }
+@keyframes orbPulse { 50% { transform: scale(.8); opacity: .7; } }
+@keyframes spin { to { transform: rotate(360deg); } }
+.md.streaming > :last-child { animation: lineIn .25s var(--ease-out); }
+@keyframes lineIn { from { opacity: .35; } }
+
+/* ===== Theme sheet ===== */
+.th-scrim { position: fixed; inset: 0; background: var(--scrim); z-index: 60; animation: fadeIn var(--t-mid) var(--ease-out); }
+@keyframes fadeIn { from { opacity: 0; } }
+.th-sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 61; background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-xl) var(--r-xl) 0 0;
+  padding: var(--s4) var(--s4) calc(var(--s6) + env(safe-area-inset-bottom)); max-width: 520px; margin: 0 auto; animation: sheetUp var(--t-slow) var(--ease); touch-action: none; }
+@keyframes sheetUp { from { transform: translateY(100%); } }
+.th-grip { width: 40px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto var(--s4); }
+.th-sheet h3 { margin: 0 0 var(--s3); font-size: 15px; font-weight: 600; }
+.th-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: var(--s2); margin-bottom: var(--s6); }
+.th-opt { min-height: 76px; border-radius: var(--r-md); border: 1.5px solid var(--line); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; font-size: 13px; color: var(--text); }
+.th-opt i { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); }
+.th-opt[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); }
+.ac-row { display: flex; gap: var(--s3); }
+.ac-opt { width: 44px; height: 44px; border-radius: 50%; border: 3px solid transparent; }
+.ac-opt[aria-pressed="true"] { border-color: var(--text); }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; } }
+@font-face { font-family: "Inter"; src: url("/fonts/InterVariable.ttf") format("truetype"); font-weight: 100 900; font-display: swap; }
+.ad { max-width: 72ch; margin: 10px 0 18px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--raised); animation: adIn .3s cubic-bezier(.2,.8,.2,1) both; position: relative; }
+@keyframes adIn { from { opacity: 0; transform: translateY(6px); } }
+@media (prefers-reduced-motion: reduce) { .ad { animation: none; } }
+.ad-head { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--dim); }
+.ad-pill { padding: 2px 8px; border-radius: 99px; border: 1px solid var(--line); font-size: 11.5px; }
+.ad-logo { width: 20px; height: 20px; border-radius: 6px; }
+.ad-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ad-more { width: 44px; height: 36px; border-radius: 10px; color: var(--dim); }
+.ad-menu { position: absolute; right: 12px; top: 48px; z-index: 5; display: flex; flex-direction: column; background: var(--bg); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
+.ad-menu > * { min-height: 44px; padding: 0 16px; display: flex; align-items: center; text-align: left; color: var(--text); text-decoration: none; font-size: 14px; }
+.ad-body { display: flex; flex-direction: column; gap: 10px; margin-top: 10px; }
+.ad-img { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; border-radius: 12px; }
+.ad-h { display: block; font-size: 15px; }
+.ad-d { margin: 4px 0 10px; color: var(--dim); font-size: 14px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ad-cta { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 10px; border: 1px solid var(--line); color: var(--accent); text-decoration: none; font-weight: 500; font-size: 14px; }
+.ad-banner .ad-img { aspect-ratio: 3/1; }
+.ad-card .ad-body { flex-direction: row-reverse; align-items: flex-start; }
+.ad-card .ad-link:has(.ad-img) { flex: 0 0 34%; } .ad-card .ad-text { flex: 1; min-width: 0; }
+.ad-card .ad-img { aspect-ratio: 1; }
+@media (max-width: 360px) { .ad-card .ad-link:has(.ad-img) { display: none; } }
+.chat-group { margin: 14px 12px 4px; font-size: 12px; font-weight: 600; letter-spacing: .02em; color: var(--faint); }
+.chat { animation: rise .25s var(--ease-out) both; border-radius: var(--r-md); }
+.chat.active { background: var(--raised-2); box-shadow: inset 2px 0 0 var(--accent); }
+.pin-btn { font-size: 14px; color: var(--faint); } .chat.pinned .pin-btn { color: var(--accent); }
+.orb-wrap { position: relative; display: inline-block; margin-bottom: 18px; }
+.orb-wrap::after { content: ""; position: absolute; inset: -18px; border-radius: 50%; background: radial-gradient(circle, var(--glow), transparent 65%); z-index: -1; animation: breathe 6s ease-in-out infinite; }
+.empty .planet { margin: 0; }
+.empty h1 { font-weight: 600; letter-spacing: -.02em; }
+.suggest button { border-radius: var(--r-lg); border: 1px solid var(--line); background: var(--raised); text-align: left; min-height: 56px; padding: 12px 14px; transition: border-color var(--t-fast), transform var(--t-fast); animation: rise .35s var(--ease) both; }
+.suggest button:nth-child(2) { animation-delay: 60ms; } .suggest button:nth-child(3) { animation-delay: 120ms; } .suggest button:nth-child(4) { animation-delay: 180ms; }
+.suggest button:hover { border-color: var(--accent); }
+.composer { border-radius: var(--r-xl); border: 1px solid var(--line); background: var(--raised); transition: border-color var(--t-mid), box-shadow var(--t-mid); }
+.composer:focus-within { border-color: color-mix(in srgb, var(--accent) 55%, var(--line)); box-shadow: 0 0 0 4px var(--accent-soft); }
+.send { transition: transform var(--t-mid) var(--ease), background-color var(--t-mid); }
+.send.is-stop { transform: rotate(90deg); } .send.is-stop svg { transform: rotate(-90deg); }
+.send:not(:disabled) { background: var(--accent); color: #04121a; }
+.char-count { align-self: center; font-size: 12px; color: var(--faint); padding: 0 4px; } .char-count.warn { color: var(--danger); }
+body.dropping::after { content: "Drop file to attach"; position: fixed; inset: 12px; z-index: 80; border: 2px dashed var(--accent); border-radius: var(--r-xl); background: var(--scrim); display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--text); }
+.tk-k { color: #c792ea; } .tk-s { color: #a5d6a7; } .tk-n { color: #f7c56b; } .tk-c { color: var(--faint); font-style: italic; } .tk-f { color: #82c7ff; }
+html[data-theme="light"] .tk-k { color: #7b2fb5; } html[data-theme="light"] .tk-s { color: #1f7a33; } html[data-theme="light"] .tk-n { color: #a14f00; } html[data-theme="light"] .tk-f { color: #0b5cad; }
+.code.wrapped pre { white-space: pre-wrap; word-break: break-word; }
+.wrap-code, .copy-code { min-height: 32px; padding: 0 10px; border-radius: 8px; color: var(--dim); }
+.copy-code.done { color: var(--accent); animation: pop .2s var(--ease); }
+.cite { display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px; padding: 0 5px; margin: 0 2px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 11px; font-weight: 600; text-decoration: none; vertical-align: 2px; }
+.fb { font-size: 14px; opacity: .7; } .fb[aria-pressed="true"] { opacity: 1; background: var(--accent-soft); }
+.quick { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.quick button { min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: var(--raised); color: var(--text); font-size: 13.5px; animation: rise .3s var(--ease) both; }
+.quick button:nth-child(2) { animation-delay: 40ms; } .quick button:nth-child(3) { animation-delay: 80ms; } .quick button:nth-child(4) { animation-delay: 120ms; } .quick button:nth-child(5) { animation-delay: 160ms; }
+@media (hover: none) { .quick button { min-height: 44px; } }
+/* No long-press copy anywhere except message text and inputs */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.msg .md, .msg.user .body, .msg.user .bubble, textarea, input, [contenteditable] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+img { -webkit-user-drag: none; }
+.foot a, .auth-foot a { color: inherit; text-decoration: none; } .foot a:hover, .auth-foot a:hover { color: var(--accent); }
+.pal-scrim { position: fixed; inset: 0; z-index: 90; background: var(--scrim); animation: fadeIn .15s; }
+.pal { position: fixed; z-index: 91; top: calc(12vh + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(94vw, 560px); background: var(--raised); border: 1px solid var(--line); border-radius: var(--r-lg); box-shadow: var(--shadow); overflow: hidden; animation: rise .2s var(--ease); }
+.pal input { width: 100%; height: 52px; padding: 0 16px; border: 0; border-bottom: 1px solid var(--line); background: transparent; outline: none; font-size: 16px; }
+.pal-list { max-height: 50vh; overflow-y: auto; padding: 6px; }
+.pal-list button { width: 100%; min-height: 44px; padding: 0 12px; border-radius: 10px; text-align: left; font-size: 14.5px; display: flex; align-items: center; }
+.pal-list button[aria-selected="true"] { background: var(--accent-soft); color: var(--accent); }
+.edit-btn { align-self: center; opacity: .6; } .msg.user { align-items: center; gap: 4px; } .msg.user .edit-btn { order: -1; }
+.save-btn[aria-pressed="true"] { color: var(--accent); }
+.pref-row { display: flex; align-items: center; justify-content: space-between; min-height: 48px; font-size: 15px; }
+.pref-row input { width: 22px; height: 22px; accent-color: var(--accent); }
+.pref-note { margin: 12px 0 8px; font-size: 13px; color: var(--dim); }
+.pref-ta { width: 100%; padding: 12px; border-radius: var(--r-md); border: 1px solid var(--line); background: var(--bg); color: var(--text); font-size: 16px; resize: none; margin-bottom: 12px; }
+.saved-sheet { max-height: 80dvh; overflow-y: auto; touch-action: pan-y; }
+.saved-item { padding: 12px 0; border-bottom: 1px solid var(--line); }
+.mic-btn { font-size: 18px; } .mic-btn.rec { color: var(--danger); animation: orbPulse 1s ease-in-out infinite; }
+.katex { font-size: 1.05em; } .katex-display { overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
+.continue-btn { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 0 16px 44px; padding: 0 16px; border-radius: var(--r-full); border: 1px solid var(--line); background: var(--raised); color: var(--accent); font-weight: 500; animation: rise .25s var(--ease-out); }
+.ann-bar { position: fixed; z-index: 70; top: calc(8px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); width: min(92vw, 560px); display: flex; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: var(--r-lg); background: var(--raised-2); border: 1px solid var(--line); box-shadow: var(--shadow); font-size: 14px; animation: rise .3s var(--ease); }
+.ann-bar span { flex: 1; } .ann-bar button { width: 44px; height: 44px; border-radius: 12px; font-size: 20px; color: var(--dim); }
+html.is-offline body::after { content: "You are offline. Messages will send when you are back online."; position: fixed; z-index: 70; left: 50%; bottom: calc(96px + env(safe-area-inset-bottom)); transform: translateX(-50%); padding: 8px 14px; border-radius: 999px; background: var(--raised-2); border: 1px solid var(--line); font-size: 13px; color: var(--text); white-space: nowrap; }
+.ad-compact { padding: 10px 12px; } .ad-why { margin: 8px 0 0; font-size: 13px; color: var(--dim); }
+</style>
 </head>
 <body>
 
@@ -301,7 +442,7 @@ mark.hit.cur { background: rgba(255,170,30,.7); }
       Continue with Google
     </button>
   </div>
-  <p class="auth-foot">Europa AI by Europa Crest</p>
+  <p class="auth-foot"><a href="https://app.europacrest.workers.dev/" target="_blank" rel="noopener">Europa AI by Europa Crest</a></p>
 </div>
 
 <div class="app" id="app" hidden>
@@ -335,6 +476,7 @@ mark.hit.cur { background: rgba(255,170,30,.7); }
       <button class="dd-btn" id="model-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose model"><span class="dd-lab">Model</span><span class="dd-val"></span><span class="chev"></span></button>
       <button class="dd-btn mode" id="mode-btn" type="button" aria-haspopup="listbox" aria-expanded="false" aria-label="Choose mode"><span class="dd-lab">Mode</span><span class="dd-val"></span><span class="chev"></span></button>
       <span class="grow"></span>
+      <button class="icon-btn" id="pal-btn" type="button" aria-label="Commands, export and import">⋯</button>
       <button class="icon-btn" id="find-btn" type="button" aria-label="Search in this chat" aria-expanded="false"></button>
       <button class="icon-btn" id="theme-btn" type="button" aria-label="Switch to light mode"></button>
     </header>
@@ -361,7 +503,7 @@ mark.hit.cur { background: rgba(255,170,30,.7); }
           <textarea id="input" rows="1" maxlength="4000" placeholder="Message Europa AI" aria-label="Message"></textarea>
           <button class="send" id="send" type="button" aria-label="Send message" disabled></button>
         </div>
-        <p class="foot">Europa AI by Europa Crest</p>
+        <p class="foot"><a href="https://app.europacrest.workers.dev/" target="_blank" rel="noopener">Europa AI by Europa Crest</a></p>
       </div>
     </div>
   </main>
@@ -480,9 +622,24 @@ function inline(raw) {
   }
   return out + fmt(raw.slice(last));
 }
+const KW = new Set('if else for while do return function const let var class new import export from async await try catch finally throw switch case break continue default typeof instanceof in of this null undefined true false def lambda elif pass raise with as yield None True False and or not is print select insert update delete where join group order by limit create table values into echo fi then done esac public private static void int float double string bool interface type enum extends implements'.split(' '));
+function highlight(code) {
+  const re = /(\/\*[\s\S]*?\*\/|<!--[\s\S]*?-->|\/\/[^\n]*|#[^\n]*|--[^\n]*)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)/g;
+  let out = '', last = 0, m;
+  while ((m = re.exec(code))) {
+    out += esc(code.slice(last, m.index)); last = re.lastIndex;
+    const t = esc(m[0]);
+    if (m[1]) { out += (m[1][0] === '#' && /^#\s*\w+\s*[:=(]/.test(m[1]) ? t : '<span class="tk-c">' + t + '</span>'); }
+    else if (m[2]) out += '<span class="tk-s">' + t + '</span>';
+    else if (m[3]) out += '<span class="tk-n">' + t + '</span>';
+    else out += KW.has(m[4]) ? '<span class="tk-k">' + t + '</span>' : (code[re.lastIndex] === '(' ? '<span class="tk-f">' + t + '</span>' : t);
+  }
+  return out + esc(code.slice(last));
+}
 function codeBlock(lang, code) {
   const l = (lang || '').replace(/[^\w+#.-]/g, '').slice(0, 20);
-  return '<div class="code"><div class="code-head"><span>' + esc(l || 'text') + '</span><button type="button" class="copy-code" aria-label="Copy code">Copy</button></div><pre><code>' + esc(code) + '</code></pre></div>';
+  const hl = code.length < 20000 && l && !/^(text|txt|plain|md|markdown)$/i.test(l) ? highlight(code) : esc(code);
+  return '<div class="code"><div class="code-head"><span>' + esc(l || 'text') + '</span><span><button type="button" class="wrap-code" aria-label="Toggle line wrap">Wrap</button><button type="button" class="copy-code" aria-label="Copy code">Copy</button></span></div><pre><code>' + hl + '</code></pre></div>';
 }
 const LI = /^(\s*)([-*+]|\d{1,3}[.)])\s+(.*)$/;
 const FENCE = /^\s*(`{3,}|~{3,})\s*([^\s`]*)[^`]*$/;
@@ -700,15 +857,48 @@ function openModal({ title, text, body, actions }) {
 }
 
 /* ───────────── theme ───────────── */
-function setTheme(t, animate) {
-  const root = document.documentElement;
-  if (animate) { root.classList.add('theme-anim'); setTimeout(() => root.classList.remove('theme-anim'), 400); }
+const THEME_COLORS = { amoled: '#000000', dark: '#1b1c1f', light: '#ffffff' };
+const ACCENTS = { ice: '#7cc7e8', violet: '#a99cf5', mint: '#6fd6b1', amber: '#f2b766', rose: '#f19ab3' };
+const darkMQ = matchMedia('(prefers-color-scheme: dark)');
+const resolveTheme = (p) => p === 'system' ? (darkMQ.matches ? 'amoled' : 'light') : p;
+function themePref() { const p = store.get(THEME_KEY); return ['system', 'amoled', 'dark', 'light'].includes(p) ? p : 'system'; }
+function applyTheme(p) {
+  const t = resolveTheme(p), root = document.documentElement;
   root.setAttribute('data-theme', t);
-  store.set(THEME_KEY, t);
-  el.theme.innerHTML = t === 'dark' ? ICON.sun : ICON.moon;
-  el.theme.setAttribute('aria-label', t === 'dark' ? 'Switch to light mode' : 'Switch to dark mode');
-  const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.setAttribute('content', t === 'dark' ? '#212121' : '#ffffff');
+  el.theme.innerHTML = t === 'light' ? ICON.moon : ICON.sun;
+  el.theme.setAttribute('aria-label', 'Theme and accent');
+  const meta = document.querySelector('meta[name="theme-color"]'); if (meta) meta.setAttribute('content', THEME_COLORS[t]);
+}
+function setTheme(p, animate, ev) {
+  store.set(THEME_KEY, p);
+  const go = () => applyTheme(p);
+  if (!animate || !document.startViewTransition || matchMedia('(prefers-reduced-motion: reduce)').matches) return go();
+  const x = ev ? ev.clientX : innerWidth / 2, y = ev ? ev.clientY : innerHeight / 2;
+  const r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  document.startViewTransition(go).ready.then(() => document.documentElement.animate(
+    { clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] },
+    { duration: 450, easing: 'cubic-bezier(.2,.8,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {});
+}
+function setAccent(a) { document.documentElement.setAttribute('data-accent', a); store.set('europa_accent', a); }
+darkMQ.addEventListener('change', () => { if (themePref() === 'system') applyTheme('system'); });
+function openThemeSheet() {
+  const last = document.activeElement;
+  const scrim = h('div', { class: 'th-scrim' }), sheet = h('div', { class: 'th-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Theme' });
+  const close = () => { sheet.remove(); scrim.remove(); document.removeEventListener('keydown', key); last && last.focus(); };
+  const key = (e) => { if (e.key === 'Escape') close(); if (e.key === 'Tab') { const f = sheet.querySelectorAll('button'); if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f[f.length - 1].focus(); } else if (!e.shiftKey && document.activeElement === f[f.length - 1]) { e.preventDefault(); f[0].focus(); } } };
+  const opts = [['system', 'System', 'linear-gradient(135deg,#000 50%,#fff 50%)'], ['amoled', 'AMOLED', '#000'], ['dark', 'Dark', '#1b1c1f'], ['light', 'Light', '#fff']];
+  const row = h('div', { class: 'th-row' }), acc = h('div', { class: 'ac-row' });
+  const paint = () => { row.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === themePref()))); acc.querySelectorAll('button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.v === document.documentElement.dataset.accent))); };
+  for (const [v, n, bg] of opts) { const b = h('button', { class: 'th-opt', type: 'button', 'data-v': v }); const i = document.createElement('i'); i.style.background = bg; b.append(i, document.createTextNode(n)); b.onclick = (e) => { setTheme(v, true, e); paint(); }; row.append(b); }
+  for (const [v, c] of Object.entries(ACCENTS)) { const b = h('button', { class: 'ac-opt', type: 'button', 'data-v': v, 'aria-label': v + ' accent' }); b.style.background = c; b.onclick = () => { setAccent(v); paint(); }; acc.append(b); }
+  const t1 = h('h3'), t2 = h('h3'); t1.textContent = 'Theme'; t2.textContent = 'Accent';
+  sheet.append(h('div', { class: 'th-grip' }), t1, row, t2, acc); paint();
+  let y0 = null, dy = 0, t0 = 0;
+  sheet.addEventListener('pointerdown', (e) => { if (e.target.closest('button')) return; y0 = e.clientY; t0 = Date.now(); sheet.setPointerCapture(e.pointerId); });
+  sheet.addEventListener('pointermove', (e) => { if (y0 === null) return; dy = Math.max(0, e.clientY - y0); sheet.style.transform = `translateY(${dy}px)`; });
+  sheet.addEventListener('pointerup', () => { if (y0 === null) return; const v = dy / Math.max(1, Date.now() - t0); y0 = null; if (dy > 90 || v > .6) close(); else { sheet.style.transition = 'transform .22s cubic-bezier(.2,.9,.25,1.08)'; sheet.style.transform = ''; } dy = 0; });
+  scrim.onclick = close; document.addEventListener('keydown', key);
+  document.body.append(scrim, sheet); sheet.querySelector('button').focus();
 }
 
 /* ───────────── dropdowns ───────────── */
@@ -757,19 +947,32 @@ function openDrawer(on) {
   el.menuBtn.setAttribute('aria-expanded', String(on));
   if (on) $('#new-chat').focus();
 }
+function chatGroup(t) {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0); const day = 864e5;
+  if (t >= d0) return 'Today'; if (t >= d0 - day) return 'Yesterday'; if (t >= d0 - 7 * day) return 'Previous 7 days'; return 'Older';
+}
+function togglePin(id) { const c = S.chats[id]; if (!c) return; c.pinned = !c.pinned; saveChats(); renderSidebar(); }
 function renderSidebar() {
   const q = S.query.trim().toLowerCase();
   let list = Object.values(S.chats).sort((a, b) => (b.time || 0) - (a.time || 0));
   if (q) list = list.filter((c) => c.title.toLowerCase().includes(q) || c.messages.some((m) => m.content.toLowerCase().includes(q)));
   if (!list.length) { el.chatList.replaceChildren(h('p', { class: 'chat-empty', text: q ? 'No chats match your search.' : 'Your chats will show up here.' })); return; }
-  el.chatList.replaceChildren(...list.map((c) => {
+  const rows = []; let last = null;
+  const sorted = [...list.filter((c) => c.pinned), ...list.filter((c) => !c.pinned)];
+  sorted.forEach((c, i) => {
+    const g = c.pinned ? 'Pinned' : chatGroup(c.time || 0);
+    if (g !== last) { rows.push(h('p', { class: 'chat-group', text: g })); last = g; }
     const active = c.id === S.activeId;
-    return h('div', { class: 'chat' + (active ? ' active' : ''), 'data-id': c.id },
+    const row = h('div', { class: 'chat' + (active ? ' active' : '') + (c.pinned ? ' pinned' : ''), 'data-id': c.id },
       h('button', { type: 'button', class: 'open', title: c.title, text: c.title, 'aria-current': active ? 'true' : null, onclick: () => selectChat(c.id) }),
       h('span', { class: 'acts' },
+        h('button', { type: 'button', class: 'icon-btn sm pin-btn', 'aria-label': c.pinned ? 'Unpin chat' : 'Pin chat', 'aria-pressed': String(!!c.pinned), text: '\u2605', onclick: (e) => { e.stopPropagation(); togglePin(c.id); } }),
         h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Rename chat', html: ICON.pencil, onclick: (e) => { e.stopPropagation(); startRename(c.id); } }),
         h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Delete chat', html: ICON.trash, onclick: (e) => { e.stopPropagation(); askDelete(c.id); } })));
-  }));
+    if (i < 12) row.style.animationDelay = (i * 25) + 'ms';
+    rows.push(row);
+  });
+  el.chatList.replaceChildren(...rows);
 }
 function startRename(id) {
   const row = el.chatList.querySelector('.chat[data-id="' + id + '"]'); if (!row) return;
@@ -823,8 +1026,8 @@ function firstName() {
 function emptyNode() {
   const n = firstName();
   return h('div', { class: 'empty' },
-    h('img', { class: 'planet', src: '/logo-icon.png', alt: '', width: '72', height: '72' }),
-    h('h1', { text: n ? 'How can I help, ' + n + '?' : 'How can I help?' }),
+    h('div', { class: 'orb-wrap' }, h('img', { class: 'planet', src: '/logo-icon.png', alt: '', width: '72', height: '72' })),
+    h('h1', { text: (() => { const hr = new Date().getHours(); const g = hr < 5 ? 'Up late' : hr < 12 ? 'Good morning' : hr < 17 ? 'Good afternoon' : 'Good evening'; return n ? g + ', ' + n : g; })() }),
     h('p', { text: SUB[S.mode] }),
     h('div', { class: 'suggest' }, SUGGESTIONS[S.mode].map((t) => h('button', { type: 'button', text: t, onclick: () => { el.input.value = t; autoGrow(); send(); } }))));
 }
@@ -833,7 +1036,11 @@ function userNode(m, enter) {
   const b = h('div', { class: 'bubble' });
   if (m.attachment) b.append(attachChip(m.attachment));
   b.append(h('div', { class: 'user-text', text: m.content }));
-  return h('div', { class: 'msg user' + (enter ? ' enter' : '') }, b);
+  const edit = h('button', { type: 'button', class: 'icon-btn sm edit-btn', 'aria-label': 'Edit message', html: ICON.pencil, onclick: () => {
+    const c = activeChat(); if (!c || S.streaming) return; const i = c.messages.indexOf(m); if (i < 0) return;
+    if (!confirmEdit()) return;
+    c.messages.splice(i); saveChats(); renderThread(false); el.input.value = m.content; autoGrow(); syncComposer(); el.input.focus(); } });
+  return h('div', { class: 'msg user' + (enter ? ' enter' : '') }, b, edit);
 }
 function sourcesNode(sources) {
   const box = h('div', { class: 'sources' });
@@ -859,8 +1066,33 @@ function assistantNode(m, { last = false, enter = false } = {}) {
     actions.append(h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Copy answer', title: 'Copy', html: ICON.copy,
       onclick: async (e) => { const b = e.currentTarget; flashIcon(b, await copyText(m.content)); } }));
     if (last) actions.append(h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Regenerate answer', title: 'Regenerate', html: ICON.refresh, onclick: regenerate }));
+    actions.append(h('button', { type: 'button', class: 'icon-btn sm save-btn', 'aria-label': 'Save answer', 'aria-pressed': String(isSaved(m)), text: '\u2606', onclick: (e) => toggleSave(m, e.currentTarget) }),
+      h('button', { type: 'button', class: 'icon-btn sm', 'aria-label': 'Share as image', text: '\u2b07', onclick: () => shareCard(m.content) }));
+    const fb = (type) => (e) => { const b = e.currentTarget; if (b.getAttribute('aria-pressed') === 'true') return; actions.querySelectorAll('.fb').forEach((x) => x.setAttribute('aria-pressed', 'false')); b.setAttribute('aria-pressed', 'true'); try { fetch('/api/feedback', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ type }) }); } catch (_) {} if (navigator.vibrate) navigator.vibrate(8); };
+    actions.append(h('button', { type: 'button', class: 'icon-btn sm fb', 'aria-label': 'Good answer', 'aria-pressed': 'false', text: '\ud83d\udc4d', onclick: fb('up') }),
+      h('button', { type: 'button', class: 'icon-btn sm fb', 'aria-label': 'Bad answer', 'aria-pressed': 'false', text: '\ud83d\udc4e', onclick: fb('down') }));
+    if (last && !S.streaming) {
+      const chips = [['Simpler', 'Explain your last answer in simpler words.'], ['Example', 'Give me a clear real-life example of this.'], ['Summarize', 'Summarize your last answer in 3 short points.'], ['Hinglish', 'Explain your last answer again in Hinglish (Hindi in English letters).']];
+      if (S.mode === 'study') chips.push(['Quiz me', 'Quiz me with 3 short questions on this, one at a time.']);
+      body.append(h('div', { class: 'quick' }, chips.map(([t, q]) => h('button', { type: 'button', text: t, onclick: () => { if (S.streaming) return; el.input.value = q; autoGrow(); send(); } }))));
+    }
+    if (m.sources && m.sources.length) linkCitations(md, m.sources);
+    renderMath(md);
   }
   return node;
+}
+function linkCitations(root, sources) {
+  const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => n.parentElement.closest('pre, code, a') ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+  const nodes = []; while (walk.nextNode()) if (/\[\d{1,2}\]/.test(walk.currentNode.nodeValue)) nodes.push(walk.currentNode);
+  for (const n of nodes) {
+    const frag = document.createDocumentFragment(); let last = 0; const t = n.nodeValue; const re = /\[(\d{1,2})\]/g; let m;
+    while ((m = re.exec(t))) {
+      const src = sources[+m[1] - 1]; if (!src || !/^https?:\/\//i.test(src.url)) continue;
+      frag.append(t.slice(last, m.index)); last = re.lastIndex;
+      const a = document.createElement('a'); a.className = 'cite'; a.href = src.url; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = m[1]; a.title = src.title || src.url; frag.append(a);
+    }
+    if (last) { frag.append(t.slice(last)); n.replaceWith(frag); }
+  }
 }
 function setNotice(node, text) { node.hidden = false; node.replaceChildren(h('span', { html: ICON.info }), h('span', { text })); }
 function errorNode(text, retry) {
@@ -996,6 +1228,10 @@ function syncComposer() {
   const has = el.input.value.trim() || S.attachment;
   el.send.disabled = !S.streaming && !has;
   el.send.innerHTML = S.streaming ? ICON.stop : ICON.up;
+  el.send.classList.toggle('is-stop', S.streaming);
+  const n = el.input.value.length; let ct = document.getElementById('char-count');
+  if (!ct) { ct = h('span', { id: 'char-count', class: 'char-count', 'aria-live': 'polite' }); el.send.before(ct); }
+  ct.textContent = n > 3400 ? (4000 - n) + ' left' : ''; ct.classList.toggle('warn', n > 3800);
   el.send.setAttribute('aria-label', S.streaming ? 'Stop generating' : 'Send message');
   el.attach.disabled = S.streaming;
   el.thread.setAttribute('aria-busy', String(S.streaming));
@@ -1029,7 +1265,7 @@ function regenerate() {
 function buildPayload(c) {
   const win = chatWindow(c);
   const msgs = win.map((m) => ({ role: m.role, content: m.content.slice(0, 4000) }));
-  const p = { messages: msgs, model: S.model, mode: S.mode, memories: S.memories.map((x) => x.text) };
+  const p = { messages: msgs, model: S.model, mode: S.mode, memories: [...prefLines(), ...S.memories.map((x) => x.text)].slice(0, 12) };
   const fm = fileInWindow(win);
   // current = the file was attached to this very message; otherwise it is an earlier file kept in context
   if (fm) p.attachment = { name: fm.attachment.name, text: fm.attachment.text, current: fm === win[win.length - 1] };
@@ -1061,11 +1297,11 @@ async function generate(c) {
   S.streaming = true; syncComposer();
   const node = assistantNode({ content: '' }, { enter: true });
   const md = $('.md', node);
-  md.innerHTML = '<span class="typing" aria-label="Europa AI is typing"><span></span><span></span><span></span></span><span class="status"></span>';
+  md.innerHTML = '<span class="orb-think" role="status" aria-label="Europa AI is thinking"></span><span class="status"></span>';
   el.thread.append(node);
   scrollToEnd(true);
 
-  let text = '', sources = null, notice = null, errMsg = null, gotFirst = false, raf = 0;
+  let truncated = false, text = '', sources = null, notice = null, errMsg = null, gotFirst = false, raf = 0;
   const ctrl = new AbortController(); S.ctrl = ctrl;
   const paint = () => {
     raf = 0; const stick = nearBottom();
@@ -1089,6 +1325,7 @@ async function generate(c) {
       } else if (ev.type === 'sources' && Array.isArray(ev.sources)) {
         sources = ev.sources.filter((s) => s && typeof s.url === 'string' && /^https?:\/\//i.test(s.url)).map((s) => ({ title: String(s.title || s.url).slice(0, 120), url: s.url }));
         const box = $('.sources', node); if (box) box.replaceWith(sourcesNode(sources));
+      } else if (ev.type === 'truncated') { truncated = true;
       } else if (ev.type === 'notice' && typeof ev.text === 'string') {
         notice = ev.text.slice(0, 200); setNotice($('.notice', node), notice);
         if (ev.switchTo && MODELS.some((m) => m.id === ev.switchTo)) { S.model = ev.switchTo; store.set(MODEL_KEY, S.model); modelDD.render(); }
@@ -1110,6 +1347,8 @@ async function generate(c) {
   renderThread(false); renderSidebar();
   if (errMsg) { el.thread.append(errorNode(errMsg, c.messages.length && c.messages[c.messages.length - 1].role === 'user' ? () => { if (!S.streaming) { renderThread(false); generate(c); } } : null)); }
   if (nearBottom() || errMsg) scrollToEnd(true);
+  if (truncated && !errMsg) { const b = h('button', { type: 'button', class: 'continue-btn', text: 'Continue generating' }); b.onclick = () => { b.remove(); el.input.value = 'Continue exactly where you stopped, without repeating.'; autoGrow(); send(); }; el.thread.append(b); }
+  if (!errMsg && !notice && !truncated && text.trim() && typeof EuropaAds !== 'undefined') EuropaAds.after(c, text);
   syncComposer();
 }
 
@@ -1245,7 +1484,7 @@ function startApp() {
   const sm = store.get(MODEL_KEY, 'io'); S.model = MODELS.some((m) => m.id === sm) ? sm : 'io';
   const so = store.get(MODE_KEY, 'normal'); S.mode = MODES.some((m) => m.id === so) ? so : 'normal';
   const sa = store.get(ACTIVE_KEY, ''); S.activeId = S.chats[sa] ? sa : null;
-  setTheme(document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark', false);
+  applyTheme(themePref()); setAccent(document.documentElement.dataset.accent || 'ice');
 
   modelDD = dropdown({ btn: $('#model-btn'), menu: $('#model-menu'), items: MODELS, get: () => S.model, set: (v) => { S.model = v; store.set(MODEL_KEY, v); } });
   modeDD = dropdown({ btn: $('#mode-btn'), menu: $('#mode-menu'), items: MODES, get: () => S.mode, set: (v) => { S.mode = v; store.set(MODE_KEY, v); const c = activeChat(); if (!c || !c.messages.length) renderThread(); } });
@@ -1254,7 +1493,7 @@ function startApp() {
   el.chatSearch.addEventListener('input', () => { S.query = el.chatSearch.value; renderSidebar(); });
   $('#open-memory').addEventListener('click', () => { openMemory(); if (window.innerWidth <= 860) openDrawer(false); });
   $('#signout').addEventListener('click', askSignOut);
-  el.theme.addEventListener('click', () => setTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark', true));
+  el.theme.addEventListener('click', openThemeSheet);
   el.menuBtn.addEventListener('click', () => openDrawer(true));
   $('#side-close').addEventListener('click', () => openDrawer(false));
   el.backdrop.addEventListener('click', () => openDrawer(false));
@@ -1272,9 +1511,10 @@ function startApp() {
   el.scroll.addEventListener('scroll', updateJump, { passive: true });
   el.jump.addEventListener('click', () => scrollToEnd(true));
   el.thread.addEventListener('click', async (e) => {
+    const w = e.target.closest('.wrap-code'); if (w) { w.closest('.code').classList.toggle('wrapped'); return; }
     const b = e.target.closest('.copy-code'); if (!b) return;
     const code = b.closest('.code').querySelector('code').textContent;
-    const ok = await copyText(code); b.textContent = ok ? 'Copied' : 'Copy failed'; setTimeout(() => { b.textContent = 'Copy'; }, 1500);
+    const ok = await copyText(code); b.textContent = ok ? '\u2713 Copied' : 'Copy failed'; b.classList.toggle('done', ok); if (ok && navigator.vibrate) navigator.vibrate(8); setTimeout(() => { b.textContent = 'Copy'; b.classList.remove('done'); }, 1500);
   });
 
   el.input.addEventListener('input', () => { autoGrow(); syncComposer(); });
@@ -1283,13 +1523,18 @@ function startApp() {
   });
   el.send.addEventListener('click', () => { if (S.streaming) { S.ctrl && S.ctrl.abort(); } else send(); });
   el.attach.addEventListener('click', () => el.file.click());
-  el.file.addEventListener('change', async () => {
-    const f = el.file.files && el.file.files[0]; el.file.value = ''; if (!f) return;
+  el.file.addEventListener('change', () => { const f = el.file.files && el.file.files[0]; el.file.value = ''; if (f) attachFile(f); });
+  addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('dropping'); } });
+  addEventListener('dragleave', (e) => { if (!e.relatedTarget) document.body.classList.remove('dropping'); });
+  addEventListener('drop', (e) => { document.body.classList.remove('dropping'); const f = e.dataTransfer && e.dataTransfer.files[0]; if (f) { e.preventDefault(); if (!S.streaming) attachFile(f); } });
+  el.input.addEventListener('paste', (e) => { const f = e.clipboardData && e.clipboardData.files[0]; if (f && !S.streaming) { e.preventDefault(); attachFile(f); } });
+  el.input.addEventListener('input', syncComposer);
+  async function attachFile(f) {
     el.attach.disabled = true; toast('Reading ' + f.name.slice(0, 40) + '\u2026');
     try { S.attachment = await readAttachment(f); renderChips(); if (S.attachment.truncated) toast('Long file: only the first ' + FILE_CAP.toLocaleString('en-US') + ' characters will be used.'); else el.toast.classList.remove('show'); }
     catch (err) { toast(err.message || 'Couldn\u2019t read that file.'); }
     finally { el.attach.disabled = S.streaming; syncComposer(); }
-  });
+  }
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -1320,6 +1565,216 @@ onAuthStateChanged(auth, (user) => {
     if (S.started) { S.chats = loadChats(); S.memories = loadMemories(); S.activeId = null; closeFind(); }
   }
 });
+/* ---------- Command palette (Ctrl/Cmd+K) + export/import ---------- */
+const Palette = (() => {
+  const dl = (name, text, type) => { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+  const exportAll = () => dl('europa-ai-chats.json', JSON.stringify({ app: 'europa-ai', version: 1, chats: S.chats }, null, 1), 'application/json');
+  const exportMd = () => { const c = activeChat(); if (!c) return toast('Open a chat first.'); dl((c.title || 'chat').replace(/[^\w-]+/g, '-').slice(0, 40) + '.md', '# ' + c.title + '\n\n' + c.messages.map((m) => (m.role === 'user' ? '**You:** ' : '**Europa AI:** ') + m.content).join('\n\n'), 'text/markdown'); };
+  const importAll = () => { const i = document.createElement('input'); i.type = 'file'; i.accept = 'application/json,.json'; i.onchange = async () => {
+    try { const f = i.files[0]; if (!f || f.size > 4e6) throw 0; const j = JSON.parse(await f.text()); if (!j || typeof j.chats !== 'object') throw 0; let n = 0;
+      for (const [id, c] of Object.entries(j.chats)) { if (!c || !Array.isArray(c.messages) || S.chats[id]) continue;
+        const msgs = c.messages.filter((m) => m && (m.role === 'user' || m.role === 'assistant') && typeof m.content === 'string').map((m) => ({ role: m.role, content: m.content.slice(0, 40000), time: +m.time || Date.now() }));
+        if (msgs.length) { S.chats[String(id).slice(0, 60)] = { id: String(id).slice(0, 60), title: String(c.title || 'Imported chat').slice(0, 80), time: +c.time || Date.now(), messages: msgs }; n++; } }
+      saveChats(); renderSidebar(); toast(n ? n + ' chats imported.' : 'Nothing new to import.');
+    } catch (_) { toast('That file is not a valid Europa AI export.'); } }; i.click(); };
+  function open() {
+    if (document.querySelector('.pal')) return;
+    const last = document.activeElement;
+    const cmds = [['New chat', () => newChat()], ['Settings', () => openSettings()], ['Saved answers', () => openSaved()], ['Theme and accent', () => openThemeSheet()], ['Export all chats (JSON)', exportAll], ['Export this chat (Markdown)', exportMd], ['Import chats (JSON)', importAll], ['Open Europa Crest website', () => window.open('https://app.europacrest.workers.dev/', '_blank', 'noopener')]];
+    const scrim = h('div', { class: 'pal-scrim' }), inp = h('input', { type: 'text', placeholder: 'Search chats or type a command', 'aria-label': 'Command' }), list = h('div', { class: 'pal-list', role: 'listbox' });
+    const box = h('div', { class: 'pal', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Command palette' }, inp, list);
+    let items = [], sel = 0;
+    const close = () => { box.remove(); scrim.remove(); last && last.focus && last.focus(); };
+    const run = (i) => { const it = items[i]; if (it) { close(); it[1](); } };
+    const paint = () => { const q = inp.value.trim().toLowerCase();
+      items = cmds.filter(([t]) => t.toLowerCase().includes(q)).concat(Object.values(S.chats).filter((c) => q && c.title.toLowerCase().includes(q)).slice(0, 8).map((c) => ['Chat: ' + c.title, () => selectChat(c.id)]));
+      sel = Math.min(sel, Math.max(0, items.length - 1));
+      list.replaceChildren(...items.map(([t], i) => h('button', { type: 'button', role: 'option', 'aria-selected': String(i === sel), text: t, onclick: () => run(i) }))); };
+    inp.addEventListener('input', () => { sel = 0; paint(); });
+    box.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowDown') { sel = Math.min(sel + 1, items.length - 1); paint(); e.preventDefault(); } else if (e.key === 'ArrowUp') { sel = Math.max(sel - 1, 0); paint(); e.preventDefault(); } else if (e.key === 'Enter') { e.preventDefault(); run(sel); } });
+    scrim.onclick = close; document.body.append(scrim, box); paint(); inp.focus();
+  }
+  addEventListener('keydown', (e) => { if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && S.user) { e.preventDefault(); open(); } });
+  return { open };
+})();
+// Warn when browser storage is nearly full
+try { let n = 0; for (const k in localStorage) if (Object.prototype.hasOwnProperty.call(localStorage, k)) n += (localStorage[k] || '').length; if (n > 4e6) setTimeout(() => toast('Storage is almost full. Export and delete old chats.'), 3000); } catch (_) {}
+document.getElementById('pal-btn').addEventListener('click', () => Palette.open());
+
+/* ---------- Settings, saved answers, math, voice, image card ---------- */
+const PREF_KEY = 'europa_prefs_v1';
+const prefs = (() => { try { return Object.assign({ hinglish: false, custom: '' }, JSON.parse(localStorage.getItem(PREF_KEY) || '{}')); } catch (_) { return { hinglish: false, custom: '' }; } })();
+function prefLines() {
+  const out = []; if (prefs.hinglish) out.push('Always reply in Hinglish (Hindi written in English letters).');
+  const c = String(prefs.custom || '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, 180); if (c) out.push('User preference for tone, length or language: ' + c);
+  return out;
+}
+let editAsked = false;
+function confirmEdit() { if (editAsked) return true; editAsked = true; toast('Editing removes this message and everything after it. Tap edit again to continue.'); return false; }
+function openSettings() {
+  if (document.querySelector('.th-sheet')) return;
+  const scrim = h('div', { class: 'th-scrim' }), sheet = h('div', { class: 'th-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Settings' });
+  const close = () => { sheet.remove(); scrim.remove(); document.removeEventListener('keydown', key); };
+  const key = (e) => { if (e.key === 'Escape') close(); };
+  const tog = h('input', { type: 'checkbox', id: 'pref-hi' }); tog.checked = !!prefs.hinglish;
+  const ta = h('textarea', { class: 'pref-ta', maxlength: '180', rows: '3', placeholder: 'Example: Keep answers short and friendly.', 'aria-label': 'Custom instructions' }); ta.value = prefs.custom || '';
+  const save = h('button', { type: 'button', class: 'btn-primary', text: 'Save', onclick: () => { prefs.hinglish = tog.checked; prefs.custom = ta.value.slice(0, 180); try { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); } catch (_) {} toast('Settings saved.'); close(); } });
+  const t1 = h('h3'); t1.textContent = 'Settings';
+  const lab = h('label', { class: 'pref-row', for: 'pref-hi' }, h('span', { text: 'Reply in Hinglish' }), tog);
+  const t2 = h('p', { class: 'pref-note', text: 'Custom instructions (tone, length, language). Max 180 characters.' });
+  const ads = h('p', { class: 'pref-note', text: 'Ads: sponsored cards are clearly labelled and chosen on your device. Your chats are never sent for ads and ads never change answers.' });
+  sheet.append(h('div', { class: 'th-grip' }), t1, lab, t2, ta, save, ads);
+  scrim.onclick = close; document.addEventListener('keydown', key); document.body.append(scrim, sheet); ta.focus();
+}
+const SAVED_KEY = 'europa_saved_v1';
+const savedList = () => { try { return JSON.parse(localStorage.getItem(SAVED_KEY) || '[]'); } catch (_) { return []; } };
+const isSaved = (m) => savedList().some((x) => x.t === m.time);
+function toggleSave(m, btn) {
+  let l = savedList(); const on = l.some((x) => x.t === m.time);
+  l = on ? l.filter((x) => x.t !== m.time) : [{ t: m.time || Date.now(), c: m.content.slice(0, 20000) }, ...l].slice(0, 100);
+  try { localStorage.setItem(SAVED_KEY, JSON.stringify(l)); } catch (_) { return toast('Storage is full.'); }
+  btn.setAttribute('aria-pressed', String(!on)); btn.textContent = on ? '\u2606' : '\u2605'; toast(on ? 'Removed from saved.' : 'Answer saved.');
+}
+function openSaved() {
+  const l = savedList(); if (!l.length) return toast('No saved answers yet. Tap \u2606 under an answer.');
+  const scrim = h('div', { class: 'th-scrim' }), sheet = h('div', { class: 'th-sheet saved-sheet', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Saved answers' });
+  const close = () => { sheet.remove(); scrim.remove(); };
+  const t = h('h3'); t.textContent = 'Saved answers';
+  sheet.append(h('div', { class: 'th-grip' }), t, ...l.map((x) => { const d = h('div', { class: 'md saved-item' }); d.innerHTML = renderMarkdown(x.c); renderMath(d); return d; }));
+  scrim.onclick = close; sheet.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); }); document.body.append(scrim, sheet);
+}
+let katexP = null;
+function loadKatex() {
+  if (katexP) return katexP;
+  const add = (tag, attrs) => new Promise((ok, no) => { const e = document.createElement(tag); Object.assign(e, attrs); e.onload = ok; e.onerror = no; document.head.append(e); });
+  const base = 'https://cdnjs.cloudflare.com/ajax/libs/KaTeX/0.16.9/';
+  katexP = add('link', { rel: 'stylesheet', href: base + 'katex.min.css', crossOrigin: 'anonymous' })
+    .then(() => add('script', { src: base + 'katex.min.js', crossOrigin: 'anonymous' }))
+    .then(() => add('script', { src: base + 'contrib/auto-render.min.js', crossOrigin: 'anonymous' })).catch(() => { katexP = null; });
+  return katexP;
+}
+function renderMath(node) {
+  if (!/\$\$|\\\(|\\\[/.test(node.textContent)) return;
+  loadKatex().then(() => { if (window.renderMathInElement) try { renderMathInElement(node, { delimiters: [{ left: '$$', right: '$$', display: true }, { left: '\\[', right: '\\]', display: true }, { left: '\\(', right: '\\)', display: false }], ignoredTags: ['pre', 'code', 'script', 'style', 'textarea'], throwOnError: false, trust: false }); } catch (_) {} });
+}
+function shareCard(text) {
+  const plain = text.replace(/```[\s\S]*?```/g, '[code]').replace(/[#*_`>]/g, '').replace(/\n{2,}/g, '\n').trim();
+  const W = 1080, pad = 80, cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const font = '36px Inter, system-ui, sans-serif'; x.font = font;
+  const lines = []; for (const para of plain.split('\n')) { let line = ''; for (const w of para.split(/\s+/)) { const t = line ? line + ' ' + w : w; if (x.measureText(t).width > W - pad * 2) { lines.push(line); line = w; } else line = t; } lines.push(line); if (lines.length > 22) break; }
+  const shown = lines.slice(0, 22); if (lines.length > 22) shown[21] += ' \u2026';
+  cv.width = W; cv.height = 260 + shown.length * 54 + 120;
+  const cs = getComputedStyle(document.documentElement); const bg = cs.getPropertyValue('--bg').trim() || '#000', fg = cs.getPropertyValue('--text').trim() || '#fff', ac = cs.getPropertyValue('--accent').trim() || '#7cc7e8';
+  x.fillStyle = bg; x.fillRect(0, 0, W, cv.height);
+  const logo = new Image(); logo.src = '/logo-icon.png';
+  logo.onload = logo.onerror = () => {
+    try { x.drawImage(logo, pad, 70, 88, 88); } catch (_) {}
+    x.fillStyle = fg; x.font = '600 44px Inter, system-ui, sans-serif'; x.fillText('Europa AI', pad + 112, 128);
+    x.font = font; shown.forEach((l, i) => x.fillText(l, pad, 250 + i * 54));
+    x.fillStyle = ac; x.font = '30px Inter, system-ui, sans-serif'; x.fillText('ai.europacrest.workers.dev', pad, cv.height - 70);
+    cv.toBlob(async (blob) => { if (!blob) return toast('Could not make the image.');
+      const file = new File([blob], 'europa-ai-answer.png', { type: 'image/png' });
+      try { if (navigator.canShare && navigator.canShare({ files: [file] })) return await navigator.share({ files: [file], title: 'Europa AI' }); } catch (e) { if (e && e.name === 'AbortError') return; }
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000); }, 'image/png');
+  };
+}
+(() => {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition; if (!SR) return;
+  let rec = null, lang = localStorage.getItem('europa_voice_lang') || 'hi-IN';
+  const mic = h('button', { type: 'button', class: 'icon-btn mic-btn', 'aria-label': 'Voice input (Hindi). Long press for English', text: '\ud83c\udf99' });
+  let pressT = 0;
+  mic.addEventListener('pointerdown', () => { pressT = setTimeout(() => { pressT = 0; lang = lang === 'hi-IN' ? 'en-IN' : 'hi-IN'; localStorage.setItem('europa_voice_lang', lang); toast('Voice: ' + (lang === 'hi-IN' ? 'Hindi' : 'English')); }, 600); });
+  mic.addEventListener('pointerup', () => { if (!pressT) return; clearTimeout(pressT); pressT = 0;
+    if (rec) { rec.stop(); return; } if (S.streaming) return;
+    rec = new SR(); rec.lang = lang; rec.interimResults = true; rec.continuous = false;
+    const start = el.input.value ? el.input.value + ' ' : '';
+    rec.onresult = (e) => { el.input.value = start + [...e.results].map((r) => r[0].transcript).join(''); autoGrow(); syncComposer(); };
+    rec.onerror = (e) => { if (e.error === 'not-allowed') toast('Allow the microphone to use voice input.'); };
+    rec.onend = () => { rec = null; mic.classList.remove('rec'); };
+    try { rec.start(); mic.classList.add('rec'); if (navigator.vibrate) navigator.vibrate(10); } catch (_) { rec = null; } });
+  el.attach.after(mic);
+})();
+setTimeout(() => { const b = window.EUROPA_BUSY || []; if (b.includes(S.model)) { const nm = { ganymede: 'Ganymede', callisto: 'Callisto', io: 'Io' }; toast(nm[S.model] + ' is busy right now. Try ' + (S.model === 'io' ? 'Callisto' : 'Io') + ' for a faster reply.'); } }, 2500);
+</script>
+<script>
+/* Europa AI sponsored cards: client-side only, no tracking, textContent rendering. */
+const EuropaAds = (() => {
+  let cfg = null, loading = null, answers = 0, shown = 0, lastWasAd = false, fmtI = 0;
+  const hidden = new Set(JSON.parse(localStorage.getItem('ea_hidden_ads') || '[]'));
+  const okUrl = (u) => typeof u === 'string' && /^https:\/\/[^\s]+$/i.test(u);
+  const okImg = (u) => typeof u === 'string' && /^\/ads\/[\w.-]+\.(png|jpe?g|webp|svg)$/i.test(u);
+  const str = (v, n) => typeof v === 'string' && v.trim() && v.length <= n;
+  const valid = (a) => a && str(a.id, 40) && a.active !== false && a.advertiser && str(a.advertiser.name, 40)
+    && str(a.headline, 60) && str(a.description, 140) && a.cta && str(a.cta.label, 20) && okUrl(a.cta.url)
+    && (!a.keywords || (Array.isArray(a.keywords) && a.keywords.length <= 12));
+  const load = () => loading || (loading = fetch('/api/ads', { cache: 'no-cache' }).then((r) => r.ok ? r.json() : null)
+    .then((j) => { if (j && j.settings && Array.isArray(j.ads)) cfg = { s: j.settings, ads: j.ads.filter(valid) }; }).catch(() => {}));
+  const words = (t) => ' ' + String(t).toLowerCase().replace(/[^a-z0-9\u0900-\u097f]+/g, ' ') + ' ';
+  const ping = (adId, type) => { try { navigator.sendBeacon('/api/ad-event', new Blob([JSON.stringify({ adId, type })], { type: 'application/json' })); } catch (_) {} };
+  function pick(userText, answer, mode) {
+    const s = cfg.s, today = new Date().toISOString().slice(0, 10), hay = words(userText + ' ' + answer);
+    if ((s.blockedTopics || []).some((b) => hay.includes(' ' + b.toLowerCase() + ' '))) return null;
+    const lang = /[\u0900-\u097f]|\b(hai|kya|kaise|nahi)\b/i.test(userText) ? 'hi' : 'en';
+    const pool = cfg.ads.filter((a) => !hidden.has(a.id) && (!a.startDate || a.startDate <= today) && (!a.endDate || a.endDate >= today)
+      && (!a.modes || a.modes.includes(mode)) && (!a.languages || a.languages.includes(lang)));
+    if (!pool.length) return null;
+    const scored = pool.map((a) => ({ a, sc: (a.keywords || []).filter((k) => hay.includes(' ' + k.toLowerCase() + ' ')).length * (a.weight || 1) }));
+    const best = scored.filter((x) => x.sc > 0).sort((x, y) => y.sc - x.sc)[0];
+    if (best) return best.a;
+    const tot = pool.reduce((t, a) => t + (a.weight || 1), 0); let r = Math.random() * tot;
+    return pool.find((a) => (r -= (a.weight || 1)) < 0) || pool[0];
+  }
+  function mk(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; }
+  function render(ad) {
+    const fmts = cfg.s.formats && cfg.s.formats.length ? cfg.s.formats : ['card'];
+    const fmt = fmts[fmtI++ % fmts.length];
+    const box = mk('aside', 'ad ad-' + fmt); box.setAttribute('role', 'complementary'); box.setAttribute('aria-label', 'Sponsored');
+    const head = mk('div', 'ad-head'); head.append(mk('span', 'ad-pill', 'Sponsored'));
+    if (okImg(ad.advertiser.logo)) { const l = mk('img', 'ad-logo'); l.alt = ''; l.src = ad.advertiser.logo; l.onerror = () => l.remove(); head.append(l); }
+    head.append(mk('span', 'ad-name', ad.advertiser.name));
+    const more = mk('button', 'ad-more', '\u2026'); more.setAttribute('aria-label', 'Ad options'); head.append(more);
+    const menu = mk('div', 'ad-menu'); menu.hidden = true;
+    const why = mk('button', '', 'Why this ad?'), hide = mk('button', '', 'Hide this ad'), rep = mk('a', '', 'Report ad');
+    rep.href = 'mailto:europacrest@gmail.com?subject=' + encodeURIComponent('Report ad ' + ad.id);
+    menu.append(why, hide, rep); more.onclick = () => { menu.hidden = !menu.hidden; };
+    why.onclick = () => { menu.hidden = true; note.hidden = false; };
+    hide.onclick = () => { hidden.add(ad.id); localStorage.setItem('ea_hidden_ads', JSON.stringify([...hidden])); box.remove(); };
+    const note = mk('p', 'ad-why', 'Matched on your device by keywords. Your chat is never sent for ads.'); note.hidden = true;
+    const link = (child) => { const a = mk('a', 'ad-link'); a.href = ad.cta.url; a.target = '_blank'; a.rel = 'sponsored noopener noreferrer'; a.onclick = () => ping(ad.id, 'click'); a.append(child); return a; };
+    const body = mk('div', 'ad-body');
+    if (fmt !== 'compact' && okImg(ad.image)) { const i = mk('img', 'ad-img'); i.alt = ad.headline; i.loading = 'lazy'; i.src = ad.image; const w = link(i); i.onerror = () => w.remove(); body.append(w); }
+    const txt = mk('div', 'ad-text'); txt.append(mk('strong', 'ad-h', ad.headline), mk('p', 'ad-d', ad.description));
+    const cta = link(document.createTextNode(ad.cta.label)); cta.className = 'ad-cta';
+    txt.append(cta); body.append(txt); box.append(head, menu, body, note);
+    return box;
+  }
+  async function after(chat, answer) {
+    answers++;
+    await load(); if (!cfg || !cfg.s.enabled) return;
+    const s = cfg.s, userMsgs = chat.messages.filter((m) => m.role === 'user');
+    if (userMsgs.length < (s.startAfterMessages || 10) || answer.length < (s.minAnswerChars || 200)) return;
+    if (shown >= (s.maxPerSession || 5) || answers % (s.everyNthAnswer || 3) !== 0 || window.__eaLastAd === answers - 1) return;
+    const ad = pick(userMsgs[userMsgs.length - 1].content || '', answer, chat.mode || (typeof S !== 'undefined' ? S.mode : 'normal'));
+    if (!ad) return;
+    const node = render(ad); el_thread().append(node); shown++; window.__eaLastAd = answers; ping(ad.id, 'view');
+  }
+  const el_thread = () => (window.el && el.thread) || document.querySelector('#thread') || document.body;
+  return { after };
+})();
+(async () => { try {
+  const r = await fetch('/api/config', { cache: 'no-store' }); if (!r.ok) return; const c = await r.json();
+  if (c.announcement && c.announcement.text && localStorage.getItem('ea_ann_seen') !== c.announcement.text) {
+    const bar = document.createElement('div'); bar.className = 'ann-bar'; bar.setAttribute('role', 'status');
+    const t = document.createElement('span'); t.textContent = c.announcement.text;
+    const x = document.createElement('button'); x.type = 'button'; x.setAttribute('aria-label', 'Dismiss'); x.textContent = '\u00d7';
+    x.onclick = () => { localStorage.setItem('ea_ann_seen', c.announcement.text); bar.remove(); };
+    bar.append(t, x); document.body.prepend(bar);
+  }
+  window.EUROPA_BUSY = Array.isArray(c.busy) ? c.busy : [];
+} catch (_) {} })();
+addEventListener('offline', () => document.documentElement.classList.add('is-offline'));
+addEventListener('online', () => document.documentElement.classList.remove('is-offline'));
+if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 </script>
 </body>
 </html>
