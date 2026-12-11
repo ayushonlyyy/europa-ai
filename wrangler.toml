@@ -4,3 +4,10 @@ compatibility_date = "2025-01-01"
 
 [assets]
 directory = "./public"
+binding = "ASSETS"
+
+[[kv_namespaces]]
+binding = "EUROPA_KV"
+id = "f5be6257a20744998333906ca884f929"
+
+# Secrets: GROQ_API_KEYS, TAVILY_API_KEYS (comma-separated), ADMIN_TOKEN (for /api/ad-stats)
