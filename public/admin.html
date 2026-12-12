@@ -165,7 +165,7 @@ $('ads-reset').onclick = async () => { try { await api('/api/admin/ads', 'DELETE
 $('s-save').onclick = async () => {
   const n = (id, lo, hi) => Math.min(hi, Math.max(lo, parseInt($(id).value, 10) || lo));
   if (!ads) await loadAds();
-  ads.settings.startAfterMessages = n('s-start', 1, 50); ads.settings.everyNthAnswer = n('s-nth', 1, 20); ads.settings.maxPerSession = n('s-max', 1, 50); ads.settings.enabled = true;
+  ads.settings.startAfterMessages = n('s-start', 1, 50); ads.settings.everyNthAnswer = n('s-nth', 1, 20); ads.settings.maxPerSession = n('s-max', 1, 50); ads.settings.enabled = true; ads.settings.minAnswerChars = 0;
   try { await api('/api/admin/ads', 'PUT', ads); say('m-set', 'Timing saved. Live now.'); loadAds(); } catch (e) { say('m-set', e.message, true); }
 };
 $('stats').onclick = async () => {

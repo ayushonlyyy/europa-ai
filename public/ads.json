@@ -5,7 +5,7 @@
     "startAfterMessages": 2,
     "everyNthAnswer": 1,
     "maxPerSession": 5,
-    "minAnswerChars": 200,
+    "minAnswerChars": 0,
     "formats": ["card", "banner", "compact"],
     "blockedTopics": ["health", "medical", "mental health", "self-harm", "suicide", "legal", "loans", "politics", "religion", "kids"]
   },

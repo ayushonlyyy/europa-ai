@@ -1479,7 +1479,7 @@ async function generate(c) {
   if (errMsg) { el.thread.append(errorNode(errMsg, c.messages.length && c.messages[c.messages.length - 1].role === 'user' ? () => { if (!S.streaming) { renderThread(false); generate(c); } } : null)); }
   if (nearBottom() || errMsg) scrollToEnd(true);
   if (truncated && !errMsg) { const b = h('button', { type: 'button', class: 'continue-btn', text: 'Continue generating' }); b.onclick = () => { b.remove(); el.input.value = 'Continue exactly where you stopped, without repeating.'; autoGrow(); send(); }; el.thread.append(b); }
-  if (!errMsg && !notice && !truncated && text.trim() && typeof EuropaAds !== 'undefined') EuropaAds.after(c, text);
+  if (!errMsg && text.trim() && typeof EuropaAds !== 'undefined') EuropaAds.after(c, text);
   syncComposer();
 }
 
@@ -1896,7 +1896,7 @@ const EuropaAds = (() => {
     const s = cfg.s, userMsgs = chat.messages.filter((m) => m.role === 'user');
     const nAns = chat.messages.filter((m) => m.role === 'assistant').length;
     const start = Math.max(1, s.startAfterMessages || 10), nth = Math.max(1, s.everyNthAnswer || 3);
-    if (userMsgs.length < start || answer.length < (s.minAnswerChars || 200)) return;
+    if (userMsgs.length < start || !answer.trim()) return; // any answer length is fine
     if ((nAns - start) % nth !== 0 || shown >= (s.maxPerSession || 5)) return;
     if (nth > 1 && lastAd[chat.id] === nAns - 1) return; // never two in a row
     const ad = pick(userMsgs[userMsgs.length - 1].content || '', answer, chat.mode || (typeof S !== 'undefined' ? S.mode : 'normal'));
